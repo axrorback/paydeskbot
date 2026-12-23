@@ -12,7 +12,7 @@ stateDiagram-v2
   COMPLETED --> SETTLEMENT_PENDING: hisob-kitobga yuborish
   SETTLEMENT_PENDING --> COMPLETED: qaytarish
   SETTLEMENT_PENDING --> SETTLED: hisob-kitobni tasdiqlash
-  SETTLED --> SETTLEMENT_PENDING: hisob-kitobni bekor qilish
+  SETTLED --> COMPLETED: hisob-kitobni bekor qilish
   DRAFT --> CANCELLED
   CONFIRMED --> CANCELLED
   IN_PROGRESS --> CANCELLED
