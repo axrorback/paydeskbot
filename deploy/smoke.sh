@@ -27,6 +27,20 @@ curl -fsSI "$site/" | grep -i 'content-security-policy'
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$site/assets/yoq.js")" = 404 ]
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$site/api/v1/me/")" = 401 ]
 
+# Backend ko'rgan IP kirish limiti kalitida qoladi.
+login_ip() {
+  docker compose exec -T redis redis-cli flushdb >/dev/null
+  curl -s -o /dev/null -X POST -H "X-Forwarded-For: $1" "$site/api/v1/auth/telegram/"
+  docker compose exec -T redis redis-cli --raw keys '*throttle_auth_*' | tr -d '\r' | sed 's/.*throttle_auth_//'
+}
+# To'g'ridan-to'g'ri ulanishda mijoz yuborgan manzilga ishonilmaydi.
+direct=$(login_ip 203.0.113.7)
+[ -n "$direct" ] && [ "$direct" != 203.0.113.7 ]
+# Nginx ortida u qo'shgan oxirgi manzil olinadi, mijoz o'zi yozgani emas.
+SITE_ADDRESS=:80 TRUSTED_PROXIES=private_ranges docker compose up -d --no-build --no-deps --wait web
+[ "$(login_ip '6.6.6.6, 203.0.113.7')" = 203.0.113.7 ]
+docker compose up -d --no-build --no-deps --wait web
+
 count() { docker compose exec -T db psql -U paydesk -tAc 'select count(*) from accounts_user'; }
 admin() { docker compose exec -T backend python manage.py create_admin --telegram-id "$1" --name Smoke; }
 docker compose exec -T backend python manage.py check --deploy --fail-level ERROR

@@ -24,6 +24,44 @@ Keyin botga `/start` yozing. Web App birinchi ochilganda 2FA ni Google Authentic
 
 Telefon yo'qolsa: `docker compose exec backend python manage.py reset_2fa --telegram-id 123456789`.
 
+## Mavjud nginx ortida
+
+Serverda 80 va 443 portlarni nginx band qilgan bo'lsa, PayDeskBot ichki portda ishlaydi, HTTPS ni nginx va certbot beradi. `.env` ga qo'shing (`DOMAIN` ham to'ldirilgan bo'lsin):
+
+```bash
+SITE_ADDRESS=:80
+HTTP_PORT=127.0.0.1:8077
+HTTPS_PORT=127.0.0.1:8443
+TRUSTED_PROXIES=private_ranges
+```
+
+`/etc/nginx/sites-available/paydesk`:
+
+```nginx
+server {
+    listen 80;
+    server_name paydesk.example.uz;
+    client_max_body_size 12m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8077;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/paydesk /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d paydesk.example.uz
+docker compose up -d --build
+```
+
+`TRUSTED_PROXIES` bo'lmasa audit jurnalida hamma foydalanuvchi bitta IP bilan chiqadi va kirish limiti hammaga umumiy bo'ladi. Uni `HTTP_PORT` dagi `127.0.0.1:` siz yoqmang: port internetga ochiq bo'lsa, IP manzilni soxtalashtirish mumkin. To'g'ridan-to'g'ri (nginxsiz) o'rnatishda bu to'rttasi kerak emas.
+
 ## Yangilash
 
 ```bash
