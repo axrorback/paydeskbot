@@ -16,7 +16,8 @@ from apps.artists.selectors import visible_artists
 from apps.core.exceptions import AccessDenied, InvalidInput
 from apps.core.guards import ensure_can
 from apps.core.money import format_uzs
-from apps.expenses.models import Expense, ExpenseStatus
+from apps.expenses.models import ExpenseStatus
+from apps.expenses.selectors import visible_expenses
 from apps.finance.balances import visible_shares, with_producer_balance
 from apps.finance.service import FinanceSettingsService
 from apps.notifications.texts import format_day
@@ -24,7 +25,7 @@ from apps.producers.models import Producer
 from apps.reports.exports import render_pdf, render_xlsx
 from apps.reports.service import ReportFilter, ReportService
 from apps.services.models import Service
-from apps.services.selectors import service_scope, visible_services, with_totals
+from apps.services.selectors import visible_services, with_totals
 from apps.settlements.models import ShareStatus
 from apps.transactions.models import Bucket, PaymentKind, PaymentStatus
 from apps.transactions.selectors import visible_payments, visible_transactions
@@ -169,7 +170,7 @@ def income(user: User) -> Screen:
 
 
 def expenses(user: User) -> Screen:
-    queryset = Expense.objects.filter(service_scope(user, "service__")).select_related("service")
+    queryset = visible_expenses(user).select_related("service")
     if user.is_admin:
         pending = list(queryset.filter(status=ExpenseStatus.PENDING).order_by("id")[: PAGE + 1])
         keyboard = [
@@ -180,8 +181,6 @@ def expenses(user: User) -> Screen:
             keyboard.append([button("➕ Xarajat kiritish", "f:expense")])
         text = "🧾 Tasdiqlanishi kutilayotgan xarajatlar" if pending else "🧾 Kutilayotgan xarajat yo'q."
         return text, markup(keyboard + web_row("Barcha xarajatlar", "/expenses"))
-    if user.is_artist:
-        queryset = queryset.filter(status=ExpenseStatus.APPROVED)
     rows = list(queryset[:PAGE])
     lines = ["🧾 So'nggi xarajatlar", ""] + [
         f"{format_day(e.spent_on)} · {e.title}: {format_uzs(e.amount)} ({e.get_status_display().lower()})"
@@ -194,11 +193,7 @@ def expenses(user: User) -> Screen:
 
 def expense_detail(user: User, expense_id: int) -> Screen:
     ensure_can(user, Capability.EXPENSES_APPROVE)
-    expense = (
-        Expense.objects.select_related("service", "submitted_by")
-        .filter(service_scope(user, "service__"), pk=expense_id)
-        .first()
-    )
+    expense = visible_expenses(user).select_related("service", "submitted_by").filter(pk=expense_id).first()
     if expense is None:
         raise InvalidInput("Xarajat topilmadi")
     lines = [

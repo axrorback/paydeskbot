@@ -12,9 +12,10 @@ from apps.core.fields import ReasonSerializer
 from apps.core.guards import ensure_can
 from apps.core.uploads import file_response
 from apps.expenses.models import Expense, ExpenseStatus
+from apps.expenses.selectors import visible_expenses
 from apps.expenses.serializers import ExpenseInput, ExpenseSerializer
 from apps.expenses.service import ExpenseService
-from apps.services.selectors import service_scope, visible_services
+from apps.services.selectors import visible_services
 
 
 class ExpenseFilter(filters.FilterSet):
@@ -38,11 +39,9 @@ class ExpenseViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Expense.objects.none()
 
     def get_queryset(self) -> QuerySet[Expense]:
-        queryset = Expense.objects.filter(service_scope(self.request.user, "service__"))
-        if self.request.user.is_artist:
-            # San'atkorga faqat hisob-kitobga ta'sir qiladigan xarajatlar ko'rinadi.
-            queryset = queryset.filter(status=ExpenseStatus.APPROVED)
-        return queryset.select_related("service__artist__user", "submitted_by", "reviewed_by")
+        return visible_expenses(self.request.user).select_related(
+            "service__artist__user", "submitted_by", "reviewed_by"
+        )
 
     def create(self, request: Request) -> Response:
         ensure_can(request.user, Capability.EXPENSES_SUBMIT)

@@ -4,9 +4,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.capabilities import Capability
+from apps.artists.models import Artist
 from apps.core.permissions import IsAdmin, requires
 from apps.finance.models import FinanceSettings
-from apps.finance.service import FinanceSettingsService
+from apps.finance.service import AgreementService, FinanceSettingsService
+from apps.producers.models import Producer
 
 
 class FinanceSettingsSerializer(serializers.ModelSerializer):
@@ -35,3 +37,25 @@ class FinanceSettingsView(APIView):
             artist_percentage=data.validated_data["artist_percentage"],
         )
         return Response(FinanceSettingsSerializer(config).data)
+
+
+class AgreementView(APIView):
+    """Tanlangan san'atkor va produser uchun amal qiladigan standart kelishuv."""
+
+    permission_classes = [IsAdmin]
+
+    class Query(serializers.Serializer):
+        artist = serializers.PrimaryKeyRelatedField(queryset=Artist.objects.all())
+        producer = serializers.PrimaryKeyRelatedField(queryset=Producer.objects.all(), required=False)
+
+    def get(self, request: Request) -> Response:
+        query = self.Query(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        terms = AgreementService.resolve(query.validated_data["artist"], query.validated_data.get("producer"))
+        return Response(
+            {
+                "admin_percentage": terms.admin_percentage,
+                "artist_percentage": terms.artist_percentage,
+                "producer_percentage": terms.producer_percentage,
+            }
+        )

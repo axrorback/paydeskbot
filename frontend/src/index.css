@@ -1,0 +1,106 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Ranglar rollar bo'yicha nomlangan. Diagramma juftligi (income, expense) rang ko'rligi uchun tekshirilgan. */
+:root {
+  color-scheme: light;
+  --canvas: #f4f6f5;
+  --surface: #ffffff;
+  --sunken: #eef1f0;
+  --line: #dfe4e2;
+  --ink: #14201d;
+  --muted: #5a6864;
+  --accent: #0f6b5c;
+  --accent-ink: #ffffff;
+  --accent-soft: #e1efec;
+  --good: #17693a;
+  --good-soft: #e2f3e8;
+  --warn: #8a5300;
+  --warn-soft: #fcf0d9;
+  --bad: #b3261e;
+  --bad-soft: #fbe7e5;
+  --income: #257de0;
+  --expense: #f47230;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #101614;
+  --surface: #18201d;
+  --sunken: #212b27;
+  --line: #2e3a35;
+  --ink: #e9efec;
+  --muted: #9aa8a3;
+  --accent: #4fb8a3;
+  --accent-ink: #06231d;
+  --accent-soft: #1c3a34;
+  --good: #6fce93;
+  --good-soft: #18351f;
+  --warn: #eab75c;
+  --warn-soft: #3a2c10;
+  --bad: #f2938b;
+  --bad-soft: #43201d;
+  --income: #338ced;
+  --expense: #e76624;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+}
+
+@utility money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

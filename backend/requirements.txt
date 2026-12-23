@@ -6,6 +6,7 @@ drf-spectacular==0.30.0
 psycopg[binary,pool]==3.3.11
 redis==8.2.1
 celery==5.7.0
+packaging==26.4
 aiogram==3.34.0
 httpx==0.29.0
 cryptography==51.0.1

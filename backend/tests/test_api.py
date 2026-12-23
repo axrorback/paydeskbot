@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.service import UserService
 from apps.audit.models import AuditLog
+from apps.core.renderers import ExactJSONRenderer
 from apps.services.service import ServiceWorkflow
 from tests.conftest import new_key
 
@@ -263,3 +264,39 @@ def test_health_endpoints(db):
     assert APIClient().get("/health/live/").status_code == 200
     ready = APIClient().get("/health/ready/")
     assert ready.data["checks"] == {"database": True, "cache": True}
+
+
+def test_download_links_recheck_access(admin, settled, service, artist, outsiders, client_for, monkeypatch):
+    client = client_for(artist.user)
+    params = {"date_from": "2026-01-01", "date_to": "2026-12-31", "file_format": "pdf"}
+    issued = post(client, "/downloads/", {"kind": "report", "params": params})
+    path = issued.data["path"]
+    assert APIClient().get(path).content.startswith(b"%PDF")
+    assert APIClient().get(path[:-3] + "xx/").status_code == 403
+
+    foreign = {"kind": "attachment", "params": {"service": service.pk, "file": 1}}
+    assert post(client_for(outsiders[0]), "/downloads/", foreign).status_code == 404
+
+    UserService.update(admin, artist.user, is_active=False)
+    assert APIClient().get(path).status_code == 404
+
+    monkeypatch.setattr("apps.reports.downloads.MAX_AGE", -1)
+    assert APIClient().get(path).status_code == 403
+
+
+def test_agreement_preview(admin, artist, producer, client_for):
+    data = client_for(admin).get(f"{API}/agreements/?artist={artist.pk}&producer={producer.pk}").json()
+    assert all(isinstance(value, str) for value in data.values())
+    assert (D(data["artist_percentage"]), D(data["producer_percentage"])) == (D("60"), D("40"))
+
+
+def test_money_never_becomes_a_json_float():
+    body = ExactJSONRenderer().render({"net": D("9999999999999999.99"), "rows": [{"share": D("0.10")}]})
+    assert body == b'{"net":"9999999999999999.99","rows":[{"share":"0.10"}]}'
+
+
+def test_errors_are_in_uzbek(admin, client_for):
+    client = client_for(admin)
+    assert client.get(f"{API}/services/999999/").json()["message"] == "Topilmadi"
+    fields = post(client, "/artists/", {"full_name": ""}).json()["fields"]
+    assert fields["full_name"] == ["Bu maydonni to'ldiring"]
