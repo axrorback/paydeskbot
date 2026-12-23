@@ -1,3 +1,11 @@
+{
+	servers {
+		# Bo'sh bo'lsa hech kimga ishonilmaydi: internetdan kelgan X-Forwarded-For e'tiborga olinmaydi.
+		trusted_proxies static {$TRUSTED_PROXIES}
+		trusted_proxies_strict
+	}
+}
+
 {$SITE_ADDRESS} {
 	encode zstd gzip
 	log
@@ -14,7 +22,10 @@
 		request_body {
 			max_size 12MB
 		}
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			# Backend faqat Caddy tekshirgan bitta manzilni ko'radi.
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# Yangi versiyadan keyin yo'q bo'lgan fayl o'rniga index.html qaytmasligi kerak.
