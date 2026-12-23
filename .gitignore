@@ -27,3 +27,7 @@ celerybeat-schedule*
 .DS_Store
 .idea/
 .vscode/
+
+# Playwright
+test-results/
+playwright-report/
